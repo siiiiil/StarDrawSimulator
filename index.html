@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星痕共鸣 - 金色模组模拟抽卡</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            gap: 30px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+        
+        /* 左侧抽卡区域 */
+        .gacha-section {
+            flex: 1;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .result-container {
+            width: 100%;
+            min-height: 350px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+        }
+        
+        .card-display {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+        }
+        
+        .card-name {
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .card-rarity {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            background: rgba(0, 0, 0, 0.05);
+        }
+        
+        .card-desc {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            line-height: 1.5;
+        }
+        
+        .buttons-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .draw-button {
+            padding: 12px 25px;
+            font-size: 1rem;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .draw-button.multi {
+            background: #e74c3c;
+        }
+        
+        .draw-button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        .draw-button:active {
+            transform: translateY(0);
+        }
+        
+        /* 十连抽结果显示 */
+        .multi-result {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .multi-result-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .multi-cards {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            height: calc(100% - 40px);
+        }
+        
+        .multi-card {
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .multi-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .multi-card-name {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        
+        .multi-card-rarity {
+            font-size: 0.85rem;
+            padding: 3px 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        
+        /* 右侧历史记录区域 */
+        .history-section {
+            width: 350px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .history-header h2 {
+            color: #2c3e50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .history-count {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-left: 10px;
+            font-weight: normal;
+        }
+        
+        .clear-history {
+            background: transparent;
+            border: 1px solid #e74c3c;
+            color: #e74c3c;
+            padding: 5px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.85rem;
+        }
+        
+        .clear-history:hover {
+            background: rgba(231, 76, 60, 0.1);
+        }
+        
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            max-height: 500px;
+            padding-right: 5px;
+        }
+        
+        .history-item {
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        
+        .history-item:hover {
+            background: #edf2f7;
+            transform: translateX(5px);
+        }
+        
+        .history-item-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .history-rarity {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .history-name {
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        
+        .history-date {
+            color: #95a5a6;
+            font-size: 0.8rem;
+        }
+        
+        /* 稀有度颜色 */
+        .UN { color: #95a5a6; background-color: #ecf0f1; }
+        .SSN { color: #3498db; background-color: #e1f0fa; }
+        .SN { color: #2ecc71; background-color: #eafaf1; }
+        .N { color: #7f8c8d; background-color: #f4f6f6; }
+        .R { color: #9b59b6; background-color: #f5eef8; }
+        .SR { color: #f39c12; background-color: #fef5e7; }
+        .SSR { color: #e74c3c; background-color: #fdedec; }
+        .UR { color: #e84393; background-color: #fceef5; }
+        
+        /* 响应式设计 */
+        @media (max-width: 992px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .history-section {
+                width: 100%;
+            }
+            
+            .multi-cards {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .result-container {
+                min-height: 300px;
+            }
+            
+            .buttons-container {
+                flex-direction: column;
+            }
+            
+            .multi-cards {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .card-name {
+                font-size: 1.5rem;
+            }
+            
+            .multi-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .history-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 8px;
+            }
+            
+            .history-date {
+                align-self: flex-end;
+            }
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c4c4c4;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a1a1a1;
+        }
+        
+        .empty-history {
+            text-align: center;
+            color: #95a5a6;
+            padding: 20px;
+        }
+        
+        /* 单抽/十连抽结果显示切换 */
+        .result-switcher {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+        }
+        
+        .result-switch {
+            padding: 8px 15px;
+            background: #f1f2f6;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+        
+        .result-switch.active {
+            background: #3498db;
+            color: white;
+        }
+        
+        .single-result, .multi-full-result {
+            display: none;
+            height: 100%;
+        }
+        
+        .single-result.active, .multi-full-result.active {
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>星痕共鸣 · 金色模组</h1>
+        <p class="subtitle">模拟链接数总和抽卡系统 - 每次抽取将随机获得3-25链接数总和的模组</p>
+    </header>
+
+    <div class="container">
+        <!-- 左侧抽卡区域 -->
+        <div class="gacha-section">
+            <div class="result-switcher" id="result-switcher">
+                <button class="result-switch active" data-target="single">单抽结果</button>
+                <button class="result-switch" data-target="multi">十连结果</button>
+            </div>
+            
+            <div class="result-container">
+                <div class="single-result active" id="single-result">
+                    <div class="card-display" id="card-display">
+                        <div class="card-name" id="card-name">点击抽取</div>
+                        <div class="card-rarity" id="card-rarity">模组</div>
+                        <div class="card-desc">
+                            点击下方按钮抽取金色模组<br>链接数总和越高越稀有
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="multi-full-result" id="multi-result">
+                    <div class="multi-result-title">十连抽结果</div>
+                    <div class="multi-cards" id="multi-cards">
+                        <!-- 十连抽结果将在这里动态添加 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="buttons-container">
+                <button class="draw-button" id="draw-single">
+                    <i class="fas fa-star"></i>单次抽取
+                </button>
+                <button class="draw-button multi" id="draw-multi">
+                    <i class="fas fa-layer-group"></i>十连抽取
+                </button>
+            </div>
+        </div>
+        
+        <!-- 右侧历史记录区域 -->
+        <div class="history-section">
+            <div class="history-header">
+                <h2>
+                    <i class="fas fa-history"></i>抽取历史
+                    <span class="history-count" id="history-count">(总数: 0)</span>
+                </h2>
+                <button class="clear-history" id="clear-history">清空记录</button>
+            </div>
+            <div class="history-list" id="history-list">
+                <!-- 历史记录将在这里动态添加 -->
+                <div class="empty-history">暂无抽取记录</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 抽卡数据
+        const gachaData = [
+          {"label": "链接数总和3", "weight": 0.0006, "tag": "UN"},
+          {"label": "链接数总和4", "weight": 0.0035, "tag": "SSN"},
+          {"label": "链接数总和5", "weight": 0.0277, "tag": "SN"},
+          {"label": "链接数总和6", "weight": 0.0692, "tag": "SN"},
+          {"label": "链接数总和7", "weight": 0.1824, "tag": "N"},
+          {"label": "链接数总和8", "weight": 0.5252, "tag": "N"},
+          {"label": "链接数总和9", "weight": 0.9844, "tag": "N"},
+          {"label": "链接数总和10", "weight": 1.6140, "tag": "N"},
+          {"label": "链接数总和11", "weight": 2.8642, "tag": "R"},
+          {"label": "链接数总和12", "weight": 6.9256, "tag": "R"},
+          {"label": "链接数总和13", "weight": 12.1803, "tag": "R"},
+          {"label": "链接数总和14", "weight": 19.4642, "tag": "R"},
+          {"label": "链接数总和15", "weight": 24.1732, "tag": "R"},
+          {"label": "链接数总和16", "weight": 15.8150, "tag": "R"},
+          {"label": "链接数总和17", "weight": 10.0559, "tag": "R"},
+          {"label": "链接数总和18", "weight": 3.5696, "tag": "SR"},
+          {"label": "链接数总和19", "weight": 1.4448, "tag": "SR"},
+          {"label": "链接数总和20", "weight": 0.0465, "tag": "SR"},
+          {"label": "链接数总和21", "weight": 0.0308, "tag": "SSR"},
+          {"label": "链接数总和22", "weight": 0.0157, "tag": "SSR"},
+          {"label": "链接数总和23", "weight": 0.0050, "tag": "SSR"},
+          {"label": "链接数总和24", "weight": 0.0019, "tag": "SSR"},
+          {"label": "链接数总和25", "weight": 0.0003, "tag": "UR"}
+        ];
+
+        // 初始化变量
+        let history = JSON.parse(localStorage.getItem('gachaHistory')) || [];
+        let totalDraws = history.length;
+        let multiDrawResults = [];
+        const cardDisplay = document.getElementById('card-display');
+        const cardNameElement = document.getElementById('card-name');
+        const cardRarityElement = document.getElementById('card-rarity');
+        const drawSingleButton = document.getElementById('draw-single');
+        const drawMultiButton = document.getElementById('draw-multi');
+        const clearHistoryButton = document.getElementById('clear-history');
+        const historyList = document.getElementById('history-list');
+        const historyCountElement = document.getElementById('history-count');
+        const multiCards = document.getElementById('multi-cards');
+        const resultSwitcher = document.getElementById('result-switcher');
+        const singleResult = document.getElementById('single-result');
+        const multiResult = document.getElementById('multi-result');
+        const switchButtons = document.querySelectorAll('.result-switch');
+
+        // 根据权重随机抽取一个项目
+        function drawItem() {
+            // 计算总权重
+            const totalWeight = gachaData.reduce((sum, item) => sum + item.weight, 0);
+            
+            // 生成一个随机数
+            const random = Math.random() * totalWeight;
+            
+            // 根据随机数选择项目
+            let current = 0;
+            for (const item of gachaData) {
+                current += item.weight;
+                if (random <= current) {
+                    return item;
+                }
+            }
+            
+            // 如果由于浮点精度问题没有找到，返回最后一个项目
+            return gachaData[gachaData.length - 1];
+        }
+
+        // 更新卡片显示
+        function updateCardDisplay(item) {
+            cardNameElement.textContent = item.label;
+            cardRarityElement.textContent = item.tag;
+            
+            // 移除所有稀有度类
+            cardDisplay.classList.remove('UN', 'SSN', 'SN', 'N', 'R', 'SR', 'SSR', 'UR');
+            // 添加当前稀有度类
+            cardDisplay.classList.add(item.tag);
+        }
+
+        // 添加到历史记录
+        function addToHistory(item) {
+            const historyItem = {
+                label: item.label,
+                tag: item.tag,
+                date: new Date().toLocaleString('zh-CN')
+            };
+            
+            history.unshift(historyItem);
+            totalDraws++;
+            localStorage.setItem('gachaHistory', JSON.stringify(history));
+            updateHistory();
+            updateHistoryCount();
+        }
+
+        // 更新历史记录显示
+        function updateHistory() {
+            // 清空历史列表
+            historyList.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">暂无抽取记录</div>';
+                return;
+            }
+            
+            // 添加历史记录
+            history.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.className = `history-item`;
+                
+                historyItem.innerHTML = `
+                    <div class="history-item-content">
+                        <div class="history-rarity ${item.tag}">${item.tag}</div>
+                        <div class="history-name">${item.label}</div>
+                    </div>
+                    <div class="history-date">${item.date}</div>
+                `;
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // 更新历史记录计数
+        function updateHistoryCount() {
+            historyCountElement.textContent = `(总数: ${totalDraws})`;
+        }
+
+        // 显示十连抽结果
+        function showMultiResult(results) {
+            // 清空之前的结果
+            multiCards.innerHTML = '';
+            
+            // 添加新的结果
+            results.forEach(item => {
+                const multiCard = document.createElement('div');
+                multiCard.className = `multi-card ${item.tag}`;
+                
+                multiCard.innerHTML = `
+                    <div class="multi-card-name">${item.label}</div>
+                    <div class="multi-card-rarity ${item.tag}">${item.tag}</div>
+                `;
+                
+                multiCards.appendChild(multiCard);
+            });
+            
+            // 保存十连抽结果
+            multiDrawResults = results;
+            
+            // 切换到十连结果显示
+            switchResultView('multi');
+        }
+
+        // 切换结果显示
+        function switchResultView(view) {
+            // 更新按钮状态
+            switchButtons.forEach(btn => {
+                if (btn.dataset.target === view) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            // 更新显示内容
+            if (view === 'single') {
+                singleResult.classList.add('active');
+                multiResult.classList.remove('active');
+            } else {
+                singleResult.classList.remove('active');
+                multiResult.classList.add('active');
+            }
+        }
+
+        // 执行单次抽卡
+        function performSingleDraw() {
+            const drawnItem = drawItem();
+            updateCardDisplay(drawnItem);
+            addToHistory(drawnItem);
+            
+            // 切换到单抽结果显示
+            switchResultView('single');
+        }
+
+        // 执行十连抽
+        function performMultiDraw() {
+            const results = [];
+            
+            // 抽取10次
+            for (let i = 0; i < 10; i++) {
+                const drawnItem = drawItem();
+                results.push(drawnItem);
+                addToHistory(drawnItem); // 修复：将每次抽卡结果添加到历史记录
+            }
+            
+            // 显示最后一次抽取的结果
+            const lastItem = results[results.length - 1];
+            updateCardDisplay(lastItem);
+            
+            // 显示十连抽结果
+            showMultiResult(results);
+        }
+
+        // 清空历史记录
+        function clearHistory() {
+            if (confirm('确定要清空所有抽取记录吗？此操作不可恢复。')) {
+                history = [];
+                totalDraws = 0;
+                localStorage.removeItem('gachaHistory');
+                updateHistory();
+                updateHistoryCount();
+            }
+        }
+
+        // 绑定事件
+        drawSingleButton.addEventListener('click', performSingleDraw);
+        drawMultiButton.addEventListener('click', performMultiDraw);
+        clearHistoryButton.addEventListener('click', clearHistory);
+        
+        // 绑定结果显示切换事件
+        switchButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                switchResultView(button.dataset.target);
+            });
+        });
+
+        // 初始显示
+        updateHistory();
+        updateHistoryCount();
+    </script>
+</body>
+</html>
