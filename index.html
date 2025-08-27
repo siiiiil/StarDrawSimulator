@@ -88,6 +88,32 @@
             background: rgba(0, 0, 0, 0.05);
         }
         
+        .card-bars {
+            margin: 15px 0;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .bar-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .bar-name {
+            font-weight: 500;
+        }
+        
+        .bar-value {
+            font-weight: bold;
+            color: #3498db;
+        }
+        
         .card-desc {
             margin-top: 20px;
             font-size: 0.9rem;
@@ -150,7 +176,6 @@
             display: grid;
             grid-template-columns: repeat(5, 1fr);
             gap: 12px;
-            height: calc(100% - 40px);
         }
         
         .multi-card {
@@ -165,6 +190,8 @@
             align-items: center;
             background: white;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            cursor: pointer;
         }
         
         .multi-card:hover {
@@ -177,11 +204,49 @@
             margin-bottom: 8px;
         }
         
+        .multi-card-bars {
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+            color: #7f8c8d;
+        }
+        
         .multi-card-rarity {
             font-size: 0.85rem;
             padding: 3px 10px;
             border-radius: 10px;
             display: inline-block;
+        }
+        
+        /* 词条详情提示框 */
+        .bar-tooltip {
+            display: none;
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            width: 180px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+        }
+        
+        .multi-card:hover .bar-tooltip {
+            display: block;
+        }
+        
+        .tooltip-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .tooltip-item:last-child {
+            margin-bottom: 0;
         }
         
         /* 右侧历史记录区域 */
@@ -193,6 +258,7 @@
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
             display: flex;
             flex-direction: column;
+            position: relative;
         }
         
         .history-header {
@@ -250,6 +316,8 @@
             justify-content: space-between;
             align-items: center;
             transition: all 0.3s;
+            position: relative;
+            cursor: pointer;
         }
         
         .history-item:hover {
@@ -277,9 +345,37 @@
             font-size: 0.95rem;
         }
         
+        .history-bars {
+            font-size: 0.8rem;
+            color: #95a5a6;
+            margin-top: 4px;
+        }
+        
         .history-date {
             color: #95a5a6;
             font-size: 0.8rem;
+        }
+        
+        /* 历史记录词条详情提示框 */
+        .history-tooltip {
+            display: none;
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            width: 180px;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+        }
+        
+        .history-item:hover .history-tooltip {
+            display: block;
         }
         
         /* 稀有度颜色 */
@@ -361,7 +457,7 @@
         }
         
         ::-webkit-scrollbar-thumb:hover {
-            background: #a1a1a1;
+            background: #a1a1a6;
         }
         
         .empty-history {
@@ -402,6 +498,21 @@
             display: flex;
             flex-direction: column;
         }
+
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -423,6 +534,9 @@
                     <div class="card-display" id="card-display">
                         <div class="card-name" id="card-name">点击抽取</div>
                         <div class="card-rarity" id="card-rarity">模组</div>
+                        <div class="card-bars" id="card-bars">
+                            <!-- 词条信息将在这里动态添加 -->
+                        </div>
                         <div class="card-desc">
                             点击下方按钮抽取金色模组<br>链接数总和越高越稀有
                         </div>
@@ -464,31 +578,72 @@
     </div>
 
     <script>
-        // 抽卡数据
+        // 词条分布数据
+        const firstBarDistribution = [
+            {"label": "力量加持", "weight": 10.00},
+            {"label": "敏捷加持", "weight": 10.00},
+            {"label": "智力加持", "weight": 10.00},
+            {"label": "特攻伤害加持", "weight": 10.00},
+            {"label": "精英打击", "weight": 10.00},
+            {"label": "施法专注", "weight": 10.00},
+            {"label": "攻速专注", "weight": 10.00},
+            {"label": "暴击专注", "weight": 10.00},
+            {"label": "幸运专注", "weight": 10.00},
+            {"label": "极.伤害叠加", "weight": 2.50},
+            {"label": "极.灵活身法", "weight": 2.50},
+            {"label": "极.生命波动", "weight": 2.50},
+            {"label": "极:生命吸取", "weight": 2.50}
+        ];
+
+        const secondBarDistribution = [
+            {"label": "力量加持", "weight": 11.11},
+            {"label": "敏捷加持", "weight": 11.11},
+            {"label": "智力加持", "weight": 11.12},
+            {"label": "特攻伤害加持", "weight": 11.11},
+            {"label": "精英打击", "weight": 11.11},
+            {"label": "施法专注", "weight": 11.11},
+            {"label": "攻速专注", "weight": 11.11},
+            {"label": "暴击专注", "weight": 11.11},
+            {"label": "幸运专注", "weight": 11.11}
+        ];
+
+        const thirdBarDistribution = [
+            {"label": "力量加持", "weight": 11.11},
+            {"label": "敏捷加持", "weight": 11.11},
+            {"label": "智力加持", "weight": 11.12},
+            {"label": "特攻伤害加持", "weight": 11.11},
+            {"label": "精英打击", "weight": 11.11},
+            {"label": "施法专注", "weight": 11.11},
+            {"label": "攻速专注", "weight": 11.11},
+            {"label": "暴击专注", "weight": 11.11},
+            {"label": "幸运专注", "weight": 11.11}
+        ];
+
+        // 抽卡数据 - 现在只存储总和和稀有度信息
         const gachaData = [
-          {"label": "链接数总和3", "weight": 0.0006, "tag": "UN"},
-          {"label": "链接数总和4", "weight": 0.0035, "tag": "SSN"},
-          {"label": "链接数总和5", "weight": 0.0277, "tag": "SN"},
-          {"label": "链接数总和6", "weight": 0.0692, "tag": "SN"},
-          {"label": "链接数总和7", "weight": 0.1824, "tag": "N"},
-          {"label": "链接数总和8", "weight": 0.5252, "tag": "N"},
-          {"label": "链接数总和9", "weight": 0.9844, "tag": "N"},
-          {"label": "链接数总和10", "weight": 1.6140, "tag": "N"},
-          {"label": "链接数总和11", "weight": 2.8642, "tag": "R"},
-          {"label": "链接数总和12", "weight": 6.9256, "tag": "R"},
-          {"label": "链接数总和13", "weight": 12.1803, "tag": "R"},
-          {"label": "链接数总和14", "weight": 19.4642, "tag": "R"},
-          {"label": "链接数总和15", "weight": 24.1732, "tag": "R"},
-          {"label": "链接数总和16", "weight": 15.8150, "tag": "R"},
-          {"label": "链接数总和17", "weight": 10.0559, "tag": "R"},
-          {"label": "链接数总和18", "weight": 3.5696, "tag": "SR"},
-          {"label": "链接数总和19", "weight": 1.4448, "tag": "SR"},
-          {"label": "链接数总和20", "weight": 0.0465, "tag": "SR"},
-          {"label": "链接数总和21", "weight": 0.0308, "tag": "SSR"},
-          {"label": "链接数总和22", "weight": 0.0157, "tag": "SSR"},
-          {"label": "链接数总和23", "weight": 0.0050, "tag": "SSR"},
-          {"label": "链接数总和24", "weight": 0.0019, "tag": "SSR"},
-          {"label": "链接数总和25", "weight": 0.0003, "tag": "UR"}
+            {"total": 3, "weight": 0.0006, "tag": "UN"},
+            {"total": 4, "weight": 0.0035, "tag": "SSN"},
+            {"total": 5, "weight": 0.0277, "tag": "SN"},
+            {"total": 6, "weight": 0.0692, "tag": "SN"},
+            {"total": 7, "weight": 0.1824, "tag": "N"},
+            {"total": 8, "weight": 0.5252, "tag": "N"},
+            {"total": 9, "weight": 0.9844, "tag": "N"},
+            {"total": 10, "weight": 1.6140, "tag": "N"},
+            {"total": 11, "weight": 2.8642, "tag": "R"},
+            {"total": 12, "weight": 6.9256, "tag": "R"},
+            {"total": 13, "weight": 12.1803, "tag": "R"},
+            {"total": 14, "weight": 19.4642, "tag": "R"},
+            {"total": 15, "weight": 24.1732, "tag": "R"},
+            {"total": 16, "weight": 15.8150, "tag": "R"},
+            {"total": 17, "weight": 10.0559, "tag": "R"},
+            {"total": 18, "weight": 3.5696, "tag": "SR"},
+            {"total": 19, "weight": 1.4448, "tag": "SR"},
+            {"total": 20, "weight": 0.0465, "tag": "SR"},
+            {"total": 21, "weight": 0.0308, "tag": "SSR"},
+            {"total": 22, "weight": 0.0157, "tag": "SSR"},
+            {"total": 23, "weight": 0.0050, "tag": "SSR"},
+            {"total": 24, "weight": 0.0019, "tag": "SSR"},
+            {"total": 25, "weight": 0.0003, "tag": "UR"}
         ];
 
         // 初始化变量
@@ -498,6 +653,7 @@
         const cardDisplay = document.getElementById('card-display');
         const cardNameElement = document.getElementById('card-name');
         const cardRarityElement = document.getElementById('card-rarity');
+        const cardBarsElement = document.getElementById('card-bars');
         const drawSingleButton = document.getElementById('draw-single');
         const drawMultiButton = document.getElementById('draw-multi');
         const clearHistoryButton = document.getElementById('clear-history');
@@ -508,6 +664,71 @@
         const singleResult = document.getElementById('single-result');
         const multiResult = document.getElementById('multi-result');
         const switchButtons = document.querySelectorAll('.result-switch');
+
+        // 根据权重从分布中选择一个词条
+        function selectBarLabel(distribution) {
+            // 计算总权重
+            const totalWeight = distribution.reduce((sum, item) => sum + item.weight, 0);
+            
+            // 生成一个随机数
+            const random = Math.random() * totalWeight;
+            
+            // 根据随机数选择项目
+            let current = 0;
+            for (const item of distribution) {
+                current += item.weight;
+                if (random <= current) {
+                    return item.label;
+                }
+            }
+            
+            // 如果由于浮点精度问题没有找到，返回最后一个项目
+            return distribution[distribution.length - 1].label;
+        }
+
+        // 生成三个词条的等级和名称
+        function generateBars(total) {
+            // 第一条词条：1-10的随机数
+            // 第二条词条：1-10的随机数
+            // 第三条词条：1-5的随机数
+            // 总和必须等于total
+            
+            let bar1, bar2, bar3;
+            let bar1Label, bar2Label, bar3Label;
+            
+            // 确保总和正确且词条不重复
+            let attempts = 0;
+            do {
+                bar1 = Math.floor(Math.random() * 10) + 1; // 1-10
+                bar2 = Math.floor(Math.random() * 10) + 1; // 1-10
+                bar3 = Math.floor(Math.random() * 5) + 1;  // 1-5
+                
+                // 选择词条名称
+                bar1Label = selectBarLabel(firstBarDistribution);
+                bar2Label = selectBarLabel(secondBarDistribution);
+                bar3Label = selectBarLabel(thirdBarDistribution);
+                
+                attempts++;
+                // 防止无限循环
+                if (attempts > 100) {
+                    // 如果尝试次数过多，调整数值以确保总和正确
+                    const currentTotal = bar1 + bar2 + bar3;
+                    const diff = total - currentTotal;
+                    if (diff > 0) {
+                        bar1 += Math.min(diff, 10 - bar1);
+                    } else if (diff < 0) {
+                        bar1 -= Math.min(-diff, bar1 - 1);
+                    }
+                }
+            } while ((bar1 + bar2 + bar3 !== total) || 
+                    (bar1Label === bar2Label || bar1Label === bar3Label || bar2Label === bar3Label));
+            
+            return {
+                bar1: {value: bar1, label: bar1Label},
+                bar2: {value: bar2, label: bar2Label},
+                bar3: {value: bar3, label: bar3Label}
+            };
+        }
 
         // 根据权重随机抽取一个项目
         function drawItem() {
@@ -522,35 +743,87 @@
             for (const item of gachaData) {
                 current += item.weight;
                 if (random <= current) {
-                    return item;
+                    // 生成三个词条的等级和名称
+                    const bars = generateBars(item.total);
+                    return {
+                        label: `链接数总和${item.total}`,
+                        total: item.total,
+                        tag: item.tag,
+                        bars: bars
+                    };
                 }
             }
             
             // 如果由于浮点精度问题没有找到，返回最后一个项目
-            return gachaData[gachaData.length - 1];
+            const lastItem = gachaData[gachaData.length - 1];
+            const bars = generateBars(lastItem.total);
+            return {
+                label: `链接数总和${lastItem.total}`,
+                total: lastItem.total,
+                tag: lastItem.tag,
+                bars: bars
+            };
         }
 
         // 更新卡片显示
-        function updateCardDisplay(item) {
-            cardNameElement.textContent = item.label;
-            cardRarityElement.textContent = item.tag;
+        function updateCardDisplay(result) {
+            cardNameElement.textContent = result.label;
+            cardRarityElement.textContent = result.tag;
+            
+            // 更新词条显示
+            cardBarsElement.innerHTML = `
+                <div class="bar-item">
+                    <span class="bar-name">${result.bars.bar1.label}</span>
+                    <span class="bar-value">+${result.bars.bar1.value}</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-name">${result.bars.bar2.label}</span>
+                    <span class="bar-value">+${result.bars.bar2.value}</span>
+                </div>
+                <div class="bar-item">
+                    <span class="bar-name">${result.bars.bar3.label}</span>
+                    <span class="bar-value">+${result.bars.bar3.value}</span>
+                </div>
+            `;
             
             // 移除所有稀有度类
             cardDisplay.classList.remove('UN', 'SSN', 'SN', 'N', 'R', 'SR', 'SSR', 'UR');
             // 添加当前稀有度类
-            cardDisplay.classList.add(item.tag);
+            cardDisplay.classList.add(result.tag);
         }
 
         // 添加到历史记录
-        function addToHistory(item) {
+        function addToHistory(result) {
             const historyItem = {
-                label: item.label,
-                tag: item.tag,
+                label: result.label,
+                total: result.total,
+                tag: result.tag,
+                bars: result.bars,
                 date: new Date().toLocaleString('zh-CN')
             };
             
             history.unshift(historyItem);
             totalDraws++;
+            localStorage.setItem('gachaHistory', JSON.stringify(history));
+            updateHistory();
+            updateHistoryCount();
+        }
+
+        // 批量添加到历史记录
+        function addMultiToHistory(results) {
+            for (const result of results) {
+                const historyItem = {
+                    label: result.label,
+                    total: result.total,
+                    tag: result.tag,
+                    bars: result.bars,
+                    date: new Date().toLocaleString('zh-CN')
+                };
+                
+                history.unshift(historyItem);
+                totalDraws++;
+            }
+            
             localStorage.setItem('gachaHistory', JSON.stringify(history));
             updateHistory();
             updateHistoryCount();
@@ -567,16 +840,34 @@
             }
             
             // 添加历史记录
-            history.forEach(item => {
+            history.forEach((item, index) => {
                 const historyItem = document.createElement('div');
                 historyItem.className = `history-item`;
+                historyItem.dataset.index = index;
                 
                 historyItem.innerHTML = `
-                    <div class="history-item-content">
-                        <div class="history-rarity ${item.tag}">${item.tag}</div>
-                        <div class="history-name">${item.label}</div>
+                    <div>
+                        <div class="history-item-content">
+                            <div class="history-rarity ${item.tag}">${item.tag}</div>
+                            <div class="history-name">${item.label}</div>
+                        </div>
+                        <div class="history-bars">词条等级: ${item.bars.bar1.value}/${item.bars.bar2.value}/${item.bars.bar3.value}</div>
                     </div>
                     <div class="history-date">${item.date}</div>
+                    <div class="history-tooltip">
+                        <div class="tooltip-item">
+                            <span>${item.bars.bar1.label}</span>
+                            <span>+${item.bars.bar1.value}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span>${item.bars.bar2.label}</span>
+                            <span>+${item.bars.bar2.value}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span>${item.bars.bar3.label}</span>
+                            <span>+${item.bars.bar3.value}</span>
+                        </div>
+                    </div>
                 `;
                 
                 historyList.appendChild(historyItem);
@@ -594,13 +885,29 @@
             multiCards.innerHTML = '';
             
             // 添加新的结果
-            results.forEach(item => {
+            results.forEach((result, index) => {
                 const multiCard = document.createElement('div');
-                multiCard.className = `multi-card ${item.tag}`;
+                multiCard.className = `multi-card ${result.tag}`;
+                multiCard.dataset.index = index;
                 
                 multiCard.innerHTML = `
-                    <div class="multi-card-name">${item.label}</div>
-                    <div class="multi-card-rarity ${item.tag}">${item.tag}</div>
+                    <div class="multi-card-name">${result.label}</div>
+                    <div class="multi-card-bars">${result.bars.bar1.value}/${result.bars.bar2.value}/${result.bars.bar3.value}</div>
+                    <div class="multi-card-rarity ${result.tag}">${result.tag}</div>
+                    <div class="bar-tooltip">
+                        <div class="tooltip-item">
+                            <span>${result.bars.bar1.label}</span>
+                            <span>+${result.bars.bar1.value}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span>${result.bars.bar2.label}</span>
+                            <span>+${result.bars.bar2.value}</span>
+                        </div>
+                        <div class="tooltip-item">
+                            <span>${result.bars.bar3.label}</span>
+                            <span>+${result.bars.bar3.value}</span>
+                        </div>
+                    </div>
                 `;
                 
                 multiCards.appendChild(multiCard);
@@ -646,21 +953,44 @@
 
         // 执行十连抽
         function performMultiDraw() {
+            // 禁用按钮，防止重复点击
+            drawMultiButton.disabled = true;
+            drawMultiButton.innerHTML = '<div class="loading"></div> 抽取中...';
+            
             const results = [];
             
-            // 抽取10次
-            for (let i = 0; i < 10; i++) {
-                const drawnItem = drawItem();
-                results.push(drawnItem);
-                addToHistory(drawnItem); // 修复：将每次抽卡结果添加到历史记录
-            }
+            // 使用setTimeout来模拟抽卡过程，避免界面卡顿
+            let count = 0;
+            const drawNext = () => {
+                if (count < 10) {
+                    const drawnItem = drawItem();
+                    results.push(drawnItem);
+                    count++;
+                    
+                    // 每抽一次更新一次界面，显示进度
+                    if (count === 10) {
+                        // 最后一次抽取
+                        addMultiToHistory(results);
+                        
+                        // 显示最后一次抽取的结果
+                        const lastItem = results[results.length - 1];
+                        updateCardDisplay(lastItem);
+                        
+                        // 显示十连抽结果
+                        showMultiResult(results);
+                        
+                        // 恢复按钮状态
+                        drawMultiButton.disabled = false;
+                        drawMultiButton.innerHTML = '<i class="fas fa-layer-group"></i>十连抽取';
+                    } else {
+                        // 继续下一次抽取
+                        setTimeout(drawNext, 50);
+                    }
+                }
+            };
             
-            // 显示最后一次抽取的结果
-            const lastItem = results[results.length - 1];
-            updateCardDisplay(lastItem);
-            
-            // 显示十连抽结果
-            showMultiResult(results);
+            // 开始抽取
+            setTimeout(drawNext, 50);
         }
 
         // 清空历史记录
